@@ -7,6 +7,13 @@ use axum::{
     Json,
 };
 use axum_extra::extract::CookieJar;
+use serde::Serialize;
+
+#[derive(Serialize, Default)]
+pub struct PermitJoinStatus {
+    active: bool,
+    remaining_secs: i64,
+}
 
 pub async fn zigbee_get_devices(
     State(state): State<AppState>,
@@ -23,6 +30,40 @@ pub async fn zigbee_get_devices(
     }
 
     Json(devices)
+}
+
+pub async fn zigbee_permit_join_status(
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> Json<PermitJoinStatus> {
+    if !verify_session(&state, jar) {
+        return Json(PermitJoinStatus::default());
+    }
+
+    let end = state.permit_join_end.lock().unwrap().unwrap_or(0);
+    let remaining_ms = (end - chrono::Utc::now().timestamp_millis()).max(0);
+
+    Json(PermitJoinStatus {
+        active: remaining_ms > 0,
+        remaining_secs: (remaining_ms + 999) / 1000,
+    })
+}
+
+pub async fn zigbee_cancel_join(State(state): State<AppState>, jar: CookieJar) -> &'static str {
+    if !verify_session(&state, jar) {
+        return "Unauthorized";
+    }
+
+    let opt_client = state.mqtt_client.lock().unwrap().clone();
+
+    if let Some(client) = opt_client {
+        match crate::zigbee::cancel_join(&client).await {
+            Ok(_) => "Permit join cancelled",
+            Err(_) => "Failed to cancel permit join",
+        }
+    } else {
+        "MQTT client not initialized"
+    }
 }
 
 pub async fn zigbee_permit_join(State(state): State<AppState>, jar: CookieJar) -> &'static str {

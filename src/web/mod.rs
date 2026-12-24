@@ -3,8 +3,9 @@ mod routes;
 use crate::{
     state::AppState,
     web::routes::{
-        external_weather, get_data, handle_login, index, logout, show_login, zigbee_get_devices,
-        zigbee_permit_join, zigbee_refresh, zigbee_toggle, PI_HOME_DASHBOARD_STATIC,
+        external_weather, get_data, handle_login, index, logout, show_login, zigbee_cancel_join,
+        zigbee_get_devices, zigbee_permit_join, zigbee_permit_join_status, zigbee_refresh,
+        zigbee_toggle, PI_HOME_DASHBOARD_STATIC,
     },
 };
 use axum::{
@@ -27,7 +28,11 @@ pub async fn get_app(state: AppState) -> Result<App, Error> {
         .route("/", get(index))
         .route("/zigbee/devices", get(zigbee_get_devices))
         .route("/zigbee/refresh", post(zigbee_refresh))
-        .route("/zigbee/permit_join", post(zigbee_permit_join))
+        .route(
+            "/zigbee/permit_join",
+            get(zigbee_permit_join_status).post(zigbee_permit_join),
+        )
+        .route("/zigbee/permit_join/cancel", post(zigbee_cancel_join))
         .route("/zigbee/{id}/toggle", post(zigbee_toggle))
         .route("/data", get(get_data))
         .route("/external-weather", get(external_weather))

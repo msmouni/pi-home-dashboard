@@ -10,4 +10,5 @@ function fetchAll() {
     fetchSensorData();
     fetchExternalWeather();
     fetchZigbeeDevices();
+    fetchPermitJoin();
 }

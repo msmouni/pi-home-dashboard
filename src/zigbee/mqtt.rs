@@ -14,7 +14,18 @@ pub async fn permit_join(client: &AsyncClient) -> Result<(), rumqttc::ClientErro
             "zigbee2mqtt/bridge/request/permit_join",
             QoS::AtMostOnce,
             false,
-            r#"{"value":true,"time":60}"#,
+            r#"{"time":60}"#,
+        )
+        .await
+}
+
+pub async fn cancel_join(client: &AsyncClient) -> Result<(), rumqttc::ClientError> {
+    client
+        .publish(
+            "zigbee2mqtt/bridge/request/permit_join",
+            QoS::AtMostOnce,
+            false,
+            r#"{"time":0}"#,
         )
         .await
 }
@@ -65,6 +76,18 @@ async fn subscribe_all(client: &AsyncClient) -> Result<(), rumqttc::ClientError>
 
     /* WIFI/mqtt sensors */
     client.subscribe("sensors/#", QoS::AtMostOnce).await
+}
+
+fn handle_bridge_info(app_state: &AppState, payload: &str) {
+    let Ok(json) = serde_json::from_str::<Value>(payload) else {
+        return;
+    };
+
+    let permit_join = json.get("permit_join").and_then(|v| v.as_bool());
+    let permit_join_end = json.get("permit_join_end").and_then(|v| v.as_i64());
+
+    *app_state.permit_join_end.lock().unwrap() =
+        permit_join_end.filter(|_| permit_join == Some(true));
 }
 
 fn handle_bridge_devices(app_state: &AppState, payload: &str) {
@@ -161,6 +184,12 @@ fn handle_zigbee_devices(app_state: &AppState, topic: &str, payload: &str) {
     // Device discovery topic - update device list
     if topic == "zigbee2mqtt/bridge/devices" {
         handle_bridge_devices(app_state, payload);
+        return;
+    }
+
+    // Bridge info topic - update permit join status
+    if topic == "zigbee2mqtt/bridge/info" {
+        handle_bridge_info(app_state, payload);
         return;
     }
 

@@ -18,6 +18,7 @@ pub(crate) struct AppState {
 
     pub mqtt_client: Arc<Mutex<Option<AsyncClient>>>,
     pub zigbee_devices: Arc<Mutex<HashMap<String, PlugDevice>>>, // device_id → Device
+    pub permit_join_end: Arc<Mutex<Option<i64>>>, // Unix time in ms, None when joining is disabled
     pub sensor_data: Arc<Mutex<CircularBuffer<SensorData, SENSORS_HISTORY_CAPACITY>>>, // TODO: handle multiple sensors
 }
 
