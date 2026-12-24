@@ -5,11 +5,15 @@ function fetchSensorData() {
 }
 
 function drawCharts(data) {
-    let tempData = [["Time", "BMP280 Temp (°C)", "HTU21D Temp (°C)"]];
-    let pressureData = [["Time", "Pressure (hPa)"]];
-    let humidityData = [["Time", "Humidity (%)"]];
+    // Explicit type: it can't be deduced when all values are missing (null)
+    const number = (label) => ({ label, type: "number" });
 
-    data.reverse().forEach((row) => {
+    let tempData = [["Time", number("BMP280 Temp (°C)"), number("HTU21D Temp (°C)")]];
+    let pressureData = [["Time", number("Pressure (hPa)")]];
+    let humidityData = [["Time", number("Humidity (%)")]];
+
+    // Data is received oldest first
+    data.forEach((row) => {
         tempData.push([row.timestamp, row.bmp280_temp, row.htu21d_temp]);
         pressureData.push([row.timestamp, row.bmp280_pressure]);
         humidityData.push([row.timestamp, row.htu21d_humidity]);

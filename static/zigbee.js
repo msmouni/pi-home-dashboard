@@ -1,3 +1,7 @@
+function formatValue(value, digits = 0) {
+    return value === null ? "–" : value.toFixed(digits);
+}
+
 async function fetchZigbeeDevices() {
     const res = await fetch("/zigbee/devices");
     const devices = await res.json();
@@ -14,19 +18,22 @@ async function fetchZigbeeDevices() {
 
                     <button
                       onclick="toggleDevice('${device.id}')"
-                      class="${device.state
-                ? "bg-red-600 hover:bg-red-700"
-                : "bg-green-600 hover:bg-green-700"
+                      ${device.state === null ? "disabled" : ""}
+                      class="${device.state === null
+                ? "bg-gray-500"
+                : device.state
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-green-600 hover:bg-green-700"
             } text-white px-3 py-1 rounded"
                     >
-                      ${device.state ? "TURN OFF" : "TURN ON"}
+                      ${device.state === null ? "UNKNOWN" : device.state ? "TURN OFF" : "TURN ON"}
                     </button>
                   </div>
 
                   <div class="space-y-1 text-sm text-gray-300">
-                    <p>⚡ Power: ${device.power} W</p>
-                    <p>🔌 Voltage: ${device.voltage} V</p>
-                    <p>🔋 Current: ${(device.current / 100).toFixed(2)} A</p>
+                    <p>⚡ Power: ${formatValue(device.power, 1)} W</p>
+                    <p>🔌 Voltage: ${formatValue(device.voltage)} V</p>
+                    <p>🔋 Current: ${formatValue(device.current, 2)} A</p>
                   </div>
                 </div>
               `;

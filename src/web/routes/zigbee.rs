@@ -1,6 +1,6 @@
 use crate::{
     state::{session::verify_session, AppState},
-    zigbee::{turn_off, turn_on, PlugDevice},
+    zigbee::{request_state, turn_off, turn_on, PlugDevice},
 };
 use axum::{
     extract::{Path, State},
@@ -52,12 +52,22 @@ pub async fn zigbee_refresh(State(state): State<AppState>, jar: CookieJar) -> &'
 
     match client {
         Some(client) => {
-            let result = crate::zigbee::request_devices(&client).await;
+            // The device list is pushed by Zigbee2MQTT whenever it changes, only states are requested
+            let names: Vec<String> = state
+                .zigbee_devices
+                .lock()
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect();
 
-            match result {
-                Ok(_) => "Device refresh requested",
-                Err(_) => "Failed to refresh devices",
+            for name in names {
+                if request_state(&client, &name).await.is_err() {
+                    return "Failed to refresh devices";
+                }
             }
+
+            "Device refresh requested"
         }
         None => "MQTT client not initialized",
     }
@@ -77,19 +87,26 @@ pub async fn zigbee_toggle(
 
         devices
             .get(&id)
-            .map(|device| (device.name.clone(), device.state.unwrap_or(false)))
+            .map(|device| (device.name.clone(), device.state))
     };
 
     let opt_client = state.mqtt_client.lock().unwrap().clone();
 
     if let Some((device_name, device_state)) = device_info {
         if let Some(client) = opt_client {
-            if device_state {
-                turn_off(&client, &device_name).await;
-                "Turning off"
-            } else {
-                turn_on(&client, &device_name).await;
-                "Turning on"
+            match device_state {
+                Some(true) => {
+                    turn_off(&client, &device_name).await;
+                    "Turning off"
+                }
+                Some(false) => {
+                    turn_on(&client, &device_name).await;
+                    "Turning on"
+                }
+                None => match request_state(&client, &device_name).await {
+                    Ok(_) => "Device state unknown, requesting it",
+                    Err(_) => "Device state unknown",
+                },
             }
         } else {
             "MQTT client not initialized"
