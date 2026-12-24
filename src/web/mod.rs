@@ -9,6 +9,9 @@ use crate::{
     },
 };
 use axum::{
+    http::{header::CACHE_CONTROL, HeaderValue},
+    middleware::map_response,
+    response::Response,
     routing::{get, post},
     Router,
 };
@@ -23,7 +26,21 @@ pub struct App {
     pub listener: TcpListener,
 }
 
+/// Make browsers check for a newer version of the static files on every page load. Otherwise they can
+/// keep running old scripts with a new page after an update.
+async fn revalidate_cache(mut response: Response) -> Response {
+    response
+        .headers_mut()
+        .insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+
+    response
+}
+
 pub async fn get_app(state: AppState) -> Result<App, Error> {
+    let static_files = Router::new()
+        .fallback_service(ServeDir::new(PI_HOME_DASHBOARD_STATIC))
+        .layer(map_response(revalidate_cache));
+
     let service = Router::new()
         .route("/", get(index))
         .route("/zigbee/devices", get(zigbee_get_devices))
@@ -38,7 +55,7 @@ pub async fn get_app(state: AppState) -> Result<App, Error> {
         .route("/external-weather", get(external_weather))
         .route("/login", get(show_login).post(handle_login))
         .route("/logout", get(logout))
-        .nest_service("/static", ServeDir::new(PI_HOME_DASHBOARD_STATIC))
+        .nest_service("/static", static_files)
         .with_state(state);
 
     // Run app, listening globally on port PI_HOME_DASHBOARD_PORT

@@ -13,10 +13,10 @@ pub(super) struct UserSession {
 
 pub(crate) fn verify_session(state: &AppState, jar: CookieJar) -> bool {
     if let Some(session_id) = jar.get("session_id") {
-        let sessions = state.sessions.lock().unwrap();
+        let mut sessions = state.sessions.lock().unwrap();
         if let Some(user_session) = sessions.get(session_id.value()) {
             if user_session.session_start.elapsed().unwrap().as_secs() > SESSION_TIMEOUT_SECS {
-                state.sessions.lock().unwrap().remove(session_id.value());
+                sessions.remove(session_id.value());
                 return false;
             } else {
                 return true;
