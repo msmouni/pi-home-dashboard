@@ -11,6 +11,7 @@ let cameraTimer = null; // null when the camera tab is closed
 let cameraStreaming = false;
 let cameraStatus = "connecting"; // last status received
 let cameraMoving = false;
+let cameraQualityChanges = 0; // to ignore the statuses requested before a change
 
 function openCamera() {
     if (cameraTimer !== null) {
@@ -41,11 +42,13 @@ function stopCameraStream() {
 }
 
 async function fetchCameraStatus() {
+    const qualityChanges = cameraQualityChanges;
     let status;
+    let quality = null;
 
     try {
         const res = await fetch("/camera/status");
-        status = await res.json();
+        ({ status, quality } = await res.json());
     } catch (err) {
         status = "unreachable";
     }
@@ -55,12 +58,22 @@ async function fetchCameraStatus() {
         return;
     }
 
+    if (qualityChanges !== cameraQualityChanges) {
+        return;
+    }
+
     const available = status === "live" || status === "connecting";
 
     if (available && !cameraStreaming) {
         startCameraStream();
     } else if (!available && cameraStreaming) {
         stopCameraStream();
+    }
+
+    const select = document.getElementById("camera-quality");
+    select.disabled = quality === null;
+    if (quality !== null) {
+        select.value = quality;
     }
 
     renderCamera(status);
@@ -82,6 +95,23 @@ function renderCamera(status) {
     document.querySelectorAll("#camera-controls button").forEach((button) => {
         button.disabled = !live || cameraMoving;
     });
+}
+
+async function changeCameraQuality(quality) {
+    const status = document.getElementById("camera-status");
+
+    cameraQualityChanges++;
+    renderCamera("connecting");
+
+    try {
+        const response = await fetch(`/camera/quality/${quality}`, { method: "POST" });
+        status.innerText = await response.text();
+    } catch (err) {
+        status.innerText = "Failed to change the camera stream";
+    }
+
+    cameraQualityChanges++;
+    fetchCameraStatus();
 }
 
 async function moveCamera(direction) {

@@ -127,15 +127,30 @@
       <!-- Camera tab -->
       <div id="panel-camera" class="hidden">
         <div class="bg-gray-800 rounded-lg shadow-lg p-4">
-          <div class="flex justify-between items-center mb-4">
-            <h4 class="text-xl font-semibold text-cyan-300">Camera</h4>
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <div class="flex items-center gap-3">
+              <h4 class="text-xl font-semibold text-cyan-300">Camera</h4>
 
-            <span
-              id="camera-live"
-              class="hidden bg-red-600 text-white text-sm font-semibold px-3 py-1 rounded-lg"
-            >
-              ● Live
-            </span>
+              <span
+                id="camera-live"
+                class="hidden bg-red-600 text-white text-sm font-semibold px-3 py-1 rounded-lg"
+              >
+                ● Live
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <!-- Stream selection -->
+              <select
+                id="camera-quality"
+                onchange="changeCameraQuality(this.value)"
+                aria-label="Camera stream"
+                class="bg-gray-700 disabled:opacity-50 text-white px-3 py-2 rounded-lg"
+              >
+                <option value="main">Main stream (best quality)</option>
+                <option value="sub">Sub stream (smoother)</option>
+              </select>
+            </div>
           </div>
 
           <!-- Video -->

@@ -7,14 +7,24 @@ pub use ptz::Direction;
 use axum::body::Bytes;
 use config::CameraConfig;
 use oxvif::OnvifSession;
+use serde::{Deserialize, Serialize};
 use std::{fmt, sync::Arc};
 use tokio::sync::{watch, Mutex, Notify};
+
+/// Stream of the camera to read
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Quality {
+    Main,
+    Sub, // Lower resolution, lighter to decode
+}
 
 /// IP camera: video is read over RTSP and movements are sent over ONVIF.
 pub struct Camera {
     config: CameraConfig,
     frames: watch::Sender<Option<Bytes>>, // Latest JPEG, None when not streaming
     viewer_joined: Notify,
+    quality: watch::Sender<Quality>,    // Shared by all the viewers
     onvif: Mutex<Option<OnvifSession>>, // Connected on first use, locked while moving
 }
 
@@ -34,6 +44,19 @@ impl Camera {
         receiver
     }
 
+    pub fn quality(&self) -> Quality {
+        *self.quality.borrow()
+    }
+
+    /// Select the stream to read, which restarts the pipeline if it is running.
+    pub fn set_quality(&self, quality: Quality) {
+        self.quality.send_if_modified(|current| {
+            let modified = *current != quality;
+            *current = quality;
+            modified
+        });
+    }
+
     pub fn is_live(&self) -> bool {
         self.frames.borrow().is_some()
     }
@@ -47,6 +70,7 @@ pub fn camera_setup() -> Option<Arc<Camera>> {
     };
 
     let camera = Arc::new(Camera {
+        quality: watch::Sender::new(config.default_quality),
         config,
         frames: watch::Sender::new(None),
         viewer_joined: Notify::new(),

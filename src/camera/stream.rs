@@ -1,4 +1,4 @@
-use super::{config::CameraConfig, Camera};
+use super::{config::CameraConfig, Camera, Quality};
 use std::{
     io::{Error, ErrorKind},
     process::Stdio,
@@ -19,14 +19,19 @@ const JPEG_END: [u8; 2] = [0xFF, 0xD9];
 
 /// Stream from the camera whenever someone is watching: decoding is too expensive to be left running.
 pub(super) async fn run(camera: Arc<Camera>) {
+    let mut selected_quality = camera.quality.subscribe();
+
     loop {
         while camera.frames.receiver_count() == 0 {
             camera.viewer_joined.notified().await;
         }
 
+        let quality = *selected_quality.borrow_and_update();
+
         let result = tokio::select! {
-            result = stream_frames(&camera) => result,
+            result = stream_frames(&camera, quality) => result,
             _ = camera.frames.closed() => Ok(()), // no more viewers
+            _ = selected_quality.changed() => Ok(()),
         };
 
         camera.frames.send_replace(None);
@@ -39,8 +44,8 @@ pub(super) async fn run(camera: Arc<Camera>) {
 }
 
 /// Publish the camera frames until an error occurs. The pipeline is killed when this is dropped.
-async fn stream_frames(camera: &Camera) -> Result<(), Error> {
-    let mut pipeline = spawn_pipeline(&camera.config)?;
+async fn stream_frames(camera: &Camera, quality: Quality) -> Result<(), Error> {
+    let mut pipeline = spawn_pipeline(&camera.config, quality)?;
     let stdout = pipeline.stdout.take().expect("stdout is piped");
     let mut reader = BufReader::with_capacity(READ_BUFFER_SIZE, stdout);
 
@@ -55,11 +60,11 @@ async fn stream_frames(camera: &Camera) -> Result<(), Error> {
 
 /// GStreamer runs in its own process, so it doesn't have to be available when (cross) compiling and
 /// a decoder crash doesn't take the dashboard down.
-fn spawn_pipeline(config: &CameraConfig) -> Result<Child, Error> {
+fn spawn_pipeline(config: &CameraConfig, quality: Quality) -> Result<Child, Error> {
     Command::new("gst-launch-1.0")
         .arg("--quiet")
         .arg("rtspsrc")
-        .arg(format!("location={}", gst_quote(&config.rtsp_url)))
+        .arg(format!("location={}", gst_quote(&config.rtsp_url(quality))))
         .arg(format!("user-id={}", gst_quote(&config.user)))
         .arg(format!("user-pw={}", gst_quote(&config.password)))
         .args(["protocols=tcp", "latency=150"])

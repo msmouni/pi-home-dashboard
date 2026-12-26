@@ -1,5 +1,5 @@
 use crate::{
-    camera::Direction,
+    camera::{Direction, Quality},
     state::{session::verify_session, AppState},
 };
 use axum::{
@@ -18,23 +18,59 @@ const SESSION_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum CameraStatus {
+enum StreamStatus {
     Unauthorized,
     NotConfigured,
     Connecting,
     Live,
 }
 
+#[derive(Serialize)]
+pub struct CameraStatus {
+    status: StreamStatus,
+    quality: Option<Quality>,
+}
+
 pub async fn camera_status(State(state): State<AppState>, jar: CookieJar) -> Json<CameraStatus> {
     if !verify_session(&state, jar) {
-        return Json(CameraStatus::Unauthorized);
+        return Json(CameraStatus {
+            status: StreamStatus::Unauthorized,
+            quality: None,
+        });
     }
 
     Json(match &state.camera {
-        None => CameraStatus::NotConfigured,
-        Some(camera) if camera.is_live() => CameraStatus::Live,
-        Some(_) => CameraStatus::Connecting,
+        None => CameraStatus {
+            status: StreamStatus::NotConfigured,
+            quality: None,
+        },
+        Some(camera) => CameraStatus {
+            status: if camera.is_live() {
+                StreamStatus::Live
+            } else {
+                StreamStatus::Connecting
+            },
+            quality: Some(camera.quality()),
+        },
     })
+}
+
+pub async fn camera_set_quality(
+    Path(quality): Path<Quality>,
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> &'static str {
+    if !verify_session(&state, jar) {
+        return "Unauthorized";
+    }
+
+    match &state.camera {
+        Some(camera) => {
+            camera.set_quality(quality);
+            "Camera stream changed"
+        }
+        None => "Camera not configured",
+    }
 }
 
 /// MJPEG stream: each frame replaces the previous one in an <img>
