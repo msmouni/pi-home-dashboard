@@ -2,7 +2,8 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <title>Sensor Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pi Home Dashboard</title>
 
     <!-- TailwindCSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -15,6 +16,7 @@
     <script src="/static/sensors.js"></script>
     <script src="/static/weather.js"></script>
     <script src="/static/zigbee.js"></script>
+    <script src="/static/tabs.js"></script>
     <script src="/static/app.js"></script>
   </head>
 
@@ -23,7 +25,7 @@
       <!-- Header -->
       <div class="flex justify-between items-center">
         <h1 class="text-4xl font-extrabold text-cyan-400">
-          🌡️ Sensor Dashboard
+          🏠 Pi Home Dashboard
         </h1>
 
         <!-- Disconnect button -->
@@ -37,66 +39,80 @@
         </form>
       </div>
 
-      <!-- External Weather -->
-      <div
-        id="external-weather"
-        class="bg-blue-700 text-white text-center rounded-lg p-4 shadow-md"
-      >
-        Loading external weather...
-      </div>
+      <!-- Tabs -->
+      <nav class="flex gap-2 border-b border-gray-700">
+        <a
+          id="tab-sensors"
+          href="#sensors"
+          class="border-b-2 border-transparent px-4 py-2 font-semibold text-gray-400 transition"
+        >
+          🌡️ Sensors
+        </a>
+      </nav>
 
-      <!-- Zigbee Devices -->
-      <div class="bg-gray-800 rounded-lg shadow-lg p-4">
-        <div class="flex justify-between items-center mb-4">
-          <h4 class="text-xl font-semibold text-cyan-300">Zigbee Devices</h4>
+      <!-- Sensors tab -->
+      <div id="panel-sensors" class="space-y-6">
+        <!-- External Weather -->
+        <div
+          id="external-weather"
+          class="bg-blue-700 text-white text-center rounded-lg p-4 shadow-md"
+        >
+          Loading external weather...
+        </div>
 
-          <div class="flex gap-2">
-            <!-- Refresh devices -->
+        <!-- Zigbee Devices -->
+        <div class="bg-gray-800 rounded-lg shadow-lg p-4">
+          <div class="flex justify-between items-center mb-4">
+            <h4 class="text-xl font-semibold text-cyan-300">Zigbee Devices</h4>
+
+            <div class="flex gap-2">
+              <!-- Refresh devices -->
             <button
-              onclick="refreshDevices()"
-              class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg transition"
-            >
-              Refresh Devices
-            </button>
+                onclick="refreshDevices()"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg transition"
+              >
+                Refresh Devices
+              </button>
 
-            <!-- Permit join -->
+              <!-- Permit join -->
             <button
-              id="permit-join"
-              onclick="togglePermitJoin()"
-              class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-3 py-2 rounded-lg transition"
-            >
-              Permit Join
-            </button>
+                id="permit-join"
+                onclick="togglePermitJoin()"
+                class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-3 py-2 rounded-lg transition"
+              >
+                Permit Join
+              </button>
+            </div>
+          </div>
+
+          <!-- Status -->
+          <div id="zigbee-status" class="text-sm text-gray-300 mb-4"></div>
+
+          <!-- Devices -->
+          <div
+            id="zigbee-devices"
+            class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            Loading devices...
           </div>
         </div>
 
-        <!-- Status -->
-        <div id="zigbee-status" class="text-sm text-gray-300 mb-4"></div>
+        <!-- Charts -->
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-gray-800 rounded-lg shadow-lg p-4">
+            <h4 class="text-xl font-semibold mb-2 text-cyan-300">Temperature</h4>
+            <div id="temp_chart" class="w-full h-80"></div>
+          </div>
 
-        <!-- Devices -->
-        <div
-          id="zigbee-devices"
-          class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        >
-          Loading devices...
-        </div>
-      </div>
+          <div class="bg-gray-800 rounded-lg shadow-lg p-4">
+            <h4 class="text-xl font-semibold mb-2 text-cyan-300">Pressure</h4>
+            <div id="pressure_chart" class="w-full h-80"></div>
+          </div>
 
-      <!-- Charts -->
-      <div class="grid md:grid-cols-2 gap-6">
-        <div class="bg-gray-800 rounded-lg shadow-lg p-4">
-          <h4 class="text-xl font-semibold mb-2 text-cyan-300">Temperature</h4>
-          <div id="temp_chart" class="w-full h-80"></div>
-        </div>
-
-        <div class="bg-gray-800 rounded-lg shadow-lg p-4">
-          <h4 class="text-xl font-semibold mb-2 text-cyan-300">Pressure</h4>
-          <div id="pressure_chart" class="w-full h-80"></div>
-        </div>
-
-        <div class="bg-gray-800 rounded-lg shadow-lg p-4 md:col-span-2">
-          <h4 class="text-xl font-semibold mb-2 text-cyan-300">Humidity</h4>
-          <div id="humidity_chart" class="w-full h-80"></div>
+          <div class="bg-gray-800 rounded-lg shadow-lg p-4 md:col-span-2">
+            <h4 class="text-xl font-semibold mb-2 text-cyan-300">Humidity</h4>
+            <div id="humidity_chart" class="w-full h-80"></div>
+          </div>
         </div>
       </div>
     </div>
