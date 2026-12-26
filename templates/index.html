@@ -150,6 +150,22 @@
                 <option value="main">Main stream (best quality)</option>
                 <option value="sub">Sub stream (smoother)</option>
               </select>
+
+              <button
+                id="camera-pause"
+                onclick="toggleCameraPause()"
+                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-3 py-2 rounded-lg transition"
+              >
+                Pause
+              </button>
+
+              <button
+                id="camera-stop"
+                onclick="toggleCameraStop()"
+                class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg transition"
+              >
+                Stop
+              </button>
             </div>
           </div>
 
@@ -162,6 +178,11 @@
               alt="Live camera stream"
               class="invisible w-full h-full object-contain"
             />
+            <!-- Last image, shown while paused -->
+            <canvas
+              id="camera-paused"
+              class="hidden absolute inset-0 w-full h-full object-contain"
+            ></canvas>
             <div
               id="camera-message"
               class="absolute inset-0 flex items-center justify-center text-center p-4 text-gray-300"

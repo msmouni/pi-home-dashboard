@@ -9,6 +9,7 @@ const CAMERA_STATUS_TEXT = {
 
 let cameraTimer = null; // null when the camera tab is closed
 let cameraStreaming = false;
+let cameraMode = "playing"; // chosen by the user: "playing", "paused" or "stopped"
 let cameraStatus = "connecting"; // last status received
 let cameraMoving = false;
 let cameraQualityChanges = 0; // to ignore the statuses requested before a change
@@ -64,7 +65,7 @@ async function fetchCameraStatus() {
 
     const available = status === "live" || status === "connecting";
 
-    if (available && !cameraStreaming) {
+    if (available && cameraMode === "playing" && !cameraStreaming) {
         startCameraStream();
     } else if (!available && cameraStreaming) {
         stopCameraStream();
@@ -82,26 +83,77 @@ async function fetchCameraStatus() {
 function renderCamera(status) {
     cameraStatus = status;
 
-    const live = status === "live";
+    const available = status === "live" || status === "connecting";
+    const live = status === "live" && cameraMode === "playing";
+    const paused = available && cameraMode === "paused";
+    const stopped = available && cameraMode === "stopped";
 
     document.getElementById("camera-live").classList.toggle("hidden", !live);
     document.getElementById("camera-stream").classList.toggle("invisible", !live);
+    document.getElementById("camera-paused").classList.toggle("hidden", !paused);
 
     const message = document.getElementById("camera-message");
-    message.classList.toggle("hidden", live);
-    message.innerText = CAMERA_STATUS_TEXT[status] ?? "";
+    message.classList.toggle("hidden", live || paused);
+    message.innerText = stopped ? "Camera stopped" : (CAMERA_STATUS_TEXT[status] ?? "");
+
+    const pause = document.getElementById("camera-pause");
+    pause.disabled = !live && !paused;
+    pause.innerText = cameraMode === "paused" ? "Resume" : "Pause";
 
     // Don't move the camera without seeing where it goes
     document.querySelectorAll("#camera-controls button").forEach((button) => {
         button.disabled = !live || cameraMoving;
     });
+
+    const stop = document.getElementById("camera-stop");
+    const start = cameraMode === "stopped";
+    stop.innerText = start ? "Start" : "Stop";
+    stop.classList.toggle("bg-red-600", !start);
+    stop.classList.toggle("hover:bg-red-700", !start);
+    stop.classList.toggle("bg-green-600", start);
+    stop.classList.toggle("hover:bg-green-700", start);
+}
+
+function setCameraMode(mode) {
+    cameraMode = mode;
+
+    if (mode === "playing") {
+        renderCamera("connecting");
+        fetchCameraStatus(); // starts the stream
+    } else {
+        stopCameraStream();
+        renderCamera(cameraStatus);
+    }
+}
+
+// The stream is closed while paused, only its last image is kept
+function toggleCameraPause() {
+    if (cameraMode === "paused") {
+        setCameraMode("playing");
+        return;
+    }
+
+    const image = document.getElementById("camera-stream");
+    const canvas = document.getElementById("camera-paused");
+
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+
+    setCameraMode("paused");
+}
+
+function toggleCameraStop() {
+    setCameraMode(cameraMode === "stopped" ? "playing" : "stopped");
 }
 
 async function changeCameraQuality(quality) {
     const status = document.getElementById("camera-status");
 
     cameraQualityChanges++;
-    renderCamera("connecting");
+    if (cameraMode === "playing") {
+        renderCamera("connecting");
+    }
 
     try {
         const response = await fetch(`/camera/quality/${quality}`, { method: "POST" });
