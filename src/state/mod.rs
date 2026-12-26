@@ -1,6 +1,6 @@
 pub(crate) mod session;
 
-use crate::{sensors::SensorData, utils::CircularBuffer, zigbee::PlugDevice};
+use crate::{camera::Camera, sensors::SensorData, utils::CircularBuffer, zigbee::PlugDevice};
 use rumqttc::AsyncClient;
 use session::UserSession;
 use std::{
@@ -20,6 +20,7 @@ pub(crate) struct AppState {
     pub zigbee_devices: Arc<Mutex<HashMap<String, PlugDevice>>>, // device_id → Device
     pub permit_join_end: Arc<Mutex<Option<i64>>>, // Unix time in ms, None when joining is disabled
     pub sensor_data: Arc<Mutex<CircularBuffer<SensorData, SENSORS_HISTORY_CAPACITY>>>, // TODO: handle multiple sensors
+    pub camera: Option<Arc<Camera>>, // None when not configured
 }
 
 pub fn state_try_login(

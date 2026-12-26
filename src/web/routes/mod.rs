@@ -1,10 +1,12 @@
 mod auth;
+mod camera;
 mod data;
 mod index;
 mod weather;
 mod zigbee;
 
 pub use auth::{handle_login, logout, show_login};
+pub use camera::{camera_move, camera_set_quality, camera_status, camera_stream};
 pub use data::get_data;
 pub use index::index;
 pub use weather::external_weather;
