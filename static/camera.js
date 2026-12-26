@@ -1,0 +1,76 @@
+const CAMERA_STATUS_INTERVAL = 1000; // ms
+
+const CAMERA_STATUS_TEXT = {
+    unauthorized: "Session expired, please log in again",
+    not_configured: "Camera not configured",
+    connecting: "Connecting to the camera...",
+    unreachable: "Dashboard unreachable",
+};
+
+let cameraTimer = null; // null when the camera tab is closed
+let cameraStreaming = false;
+
+function openCamera() {
+    if (cameraTimer !== null) {
+        return;
+    }
+
+    cameraTimer = setInterval(fetchCameraStatus, CAMERA_STATUS_INTERVAL);
+    renderCamera("connecting");
+    fetchCameraStatus();
+}
+
+function closeCamera() {
+    clearInterval(cameraTimer);
+    cameraTimer = null;
+    stopCameraStream();
+}
+
+function startCameraStream() {
+    cameraStreaming = true;
+    // Unique URL, for the browser to open a new connection
+    document.getElementById("camera-stream").src = `/camera/stream?t=${Date.now()}`;
+}
+
+// The server stops reading from the camera when nobody is watching
+function stopCameraStream() {
+    cameraStreaming = false;
+    document.getElementById("camera-stream").removeAttribute("src");
+}
+
+async function fetchCameraStatus() {
+    let status;
+
+    try {
+        const res = await fetch("/camera/status");
+        status = await res.json();
+    } catch (err) {
+        status = "unreachable";
+    }
+
+    // The tab may have been closed in the meantime
+    if (cameraTimer === null) {
+        return;
+    }
+
+    const available = status === "live" || status === "connecting";
+
+    if (available && !cameraStreaming) {
+        startCameraStream();
+    } else if (!available && cameraStreaming) {
+        stopCameraStream();
+    }
+
+    renderCamera(status);
+}
+
+function renderCamera(status) {
+    const live = status === "live";
+
+    document.getElementById("camera-live").classList.toggle("hidden", !live);
+    document.getElementById("camera-stream").classList.toggle("invisible", !live);
+
+    const message = document.getElementById("camera-message");
+    message.classList.toggle("hidden", live);
+    message.innerText = CAMERA_STATUS_TEXT[status] ?? "";
+}

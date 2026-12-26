@@ -1,3 +1,4 @@
+mod camera;
 mod sensors;
 mod state;
 mod utils;
@@ -5,13 +6,14 @@ mod weather;
 mod web;
 mod zigbee;
 
-use crate::{state::AppState, web::App, zigbee::mqtt_setup};
+use crate::{camera::camera_setup, state::AppState, web::App, zigbee::mqtt_setup};
 
 #[tokio::main]
 async fn main() {
     println!("Starting Pi Home Dashboard...");
 
-    let state = AppState::default();
+    let mut state = AppState::default();
+    state.camera = camera_setup();
 
     let App {
         service: app,

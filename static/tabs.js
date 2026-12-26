@@ -1,10 +1,11 @@
 const TABS = {
-    sensors: { open: () => fetchAll(), close: () => {} },
+    sensors: { open: () => fetchAll(), close: () => { } },
+    camera: { open: () => openCamera(), close: () => closeCamera() },
 };
 
 let activeTab = null;
 
-// The tab is kept in the URL (#sensors), so that it is still selected after reloading the page
+// The tab is kept in the URL (#sensors, #camera), so that it is still selected after reloading the page
 function showTabFromUrl() {
     const name = window.location.hash.slice(1);
 
