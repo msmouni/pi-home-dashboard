@@ -1,7 +1,10 @@
-use crate::state::{session::verify_session, AppState};
+use crate::{
+    camera::Direction,
+    state::{session::verify_session, AppState},
+};
 use axum::{
     body::{Body, Bytes},
-    extract::State,
+    extract::{Path, State},
     http::header::{CACHE_CONTROL, CONTENT_TYPE},
     response::{IntoResponse, Response},
     Json,
@@ -82,4 +85,21 @@ pub async fn camera_stream(State(state): State<AppState>, jar: CookieJar) -> Res
         Body::from_stream(stream),
     )
         .into_response()
+}
+
+pub async fn camera_move(
+    Path(direction): Path<Direction>,
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> &'static str {
+    if !verify_session(&state, jar) {
+        return "Unauthorized";
+    }
+
+    match state.camera.clone() {
+        Some(camera) => tokio::spawn(async move { camera.step(direction).await })
+            .await
+            .unwrap_or("Failed to move the camera"),
+        None => "Camera not configured",
+    }
 }

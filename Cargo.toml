@@ -25,5 +25,6 @@ time = "0.3"
 rumqttc = "0.25"
 tower-http = { version = "0.6", features = ["fs"] }
 dotenvy = "0.15"
+oxvif = "0.19" # ONVIF camera control
 async-stream = "0.3"
 chrono = { version = "0.4", features = ["serde"] }

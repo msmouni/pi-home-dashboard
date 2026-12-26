@@ -152,6 +152,47 @@
               class="absolute inset-0 flex items-center justify-center text-center p-4 text-gray-300"
             ></div>
           </div>
+
+          <!-- Controls -->
+          <div
+            id="camera-controls"
+            class="grid grid-cols-3 gap-2 w-48 mx-auto mt-4"
+          >
+            <button
+              onclick="moveCamera('up')"
+              aria-label="Move up"
+              class="col-start-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xl h-14 rounded-lg transition"
+            >
+              ↑
+            </button>
+            <button
+              onclick="moveCamera('left')"
+              aria-label="Move left"
+              class="col-start-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xl h-14 rounded-lg transition"
+            >
+              ←
+            </button>
+            <button
+              onclick="moveCamera('down')"
+              aria-label="Move down"
+              class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xl h-14 rounded-lg transition"
+            >
+              ↓
+            </button>
+            <button
+              onclick="moveCamera('right')"
+              aria-label="Move right"
+              class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xl h-14 rounded-lg transition"
+            >
+              →
+            </button>
+          </div>
+
+          <!-- Status -->
+          <div
+            id="camera-status"
+            class="text-sm text-gray-300 text-center mt-4 min-h-5"
+          ></div>
         </div>
       </div>
     </div>

@@ -1,16 +1,21 @@
 mod config;
+mod ptz;
 mod stream;
+
+pub use ptz::Direction;
 
 use axum::body::Bytes;
 use config::CameraConfig;
+use oxvif::OnvifSession;
 use std::{fmt, sync::Arc};
-use tokio::sync::{watch, Notify};
+use tokio::sync::{watch, Mutex, Notify};
 
-/// IP camera, its video is read over RTSP.
+/// IP camera: video is read over RTSP and movements are sent over ONVIF.
 pub struct Camera {
     config: CameraConfig,
     frames: watch::Sender<Option<Bytes>>, // Latest JPEG, None when not streaming
     viewer_joined: Notify,
+    onvif: Mutex<Option<OnvifSession>>, // Connected on first use, locked while moving
 }
 
 /// Written by hand to keep the camera password out of any debug output.
@@ -45,6 +50,7 @@ pub fn camera_setup() -> Option<Arc<Camera>> {
         config,
         frames: watch::Sender::new(None),
         viewer_joined: Notify::new(),
+        onvif: Mutex::new(None),
     });
 
     tokio::spawn(stream::run(camera.clone()));

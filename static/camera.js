@@ -9,6 +9,8 @@ const CAMERA_STATUS_TEXT = {
 
 let cameraTimer = null; // null when the camera tab is closed
 let cameraStreaming = false;
+let cameraStatus = "connecting"; // last status received
+let cameraMoving = false;
 
 function openCamera() {
     if (cameraTimer !== null) {
@@ -65,6 +67,8 @@ async function fetchCameraStatus() {
 }
 
 function renderCamera(status) {
+    cameraStatus = status;
+
     const live = status === "live";
 
     document.getElementById("camera-live").classList.toggle("hidden", !live);
@@ -73,4 +77,27 @@ function renderCamera(status) {
     const message = document.getElementById("camera-message");
     message.classList.toggle("hidden", live);
     message.innerText = CAMERA_STATUS_TEXT[status] ?? "";
+
+    // Don't move the camera without seeing where it goes
+    document.querySelectorAll("#camera-controls button").forEach((button) => {
+        button.disabled = !live || cameraMoving;
+    });
+}
+
+async function moveCamera(direction) {
+    const status = document.getElementById("camera-status");
+
+    cameraMoving = true;
+    renderCamera(cameraStatus);
+    status.innerText = `Moving ${direction}...`;
+
+    try {
+        const response = await fetch(`/camera/move/${direction}`, { method: "POST" });
+        status.innerText = await response.text();
+    } catch (err) {
+        status.innerText = "Failed to move the camera";
+    }
+
+    cameraMoving = false;
+    renderCamera(cameraStatus);
 }

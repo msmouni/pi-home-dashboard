@@ -6,6 +6,8 @@ pub(super) struct CameraConfig {
     pub user: String,
     pub password: String,
     pub rtsp_url: String,
+    pub onvif_url: String,
+    pub profile_token: String,
 }
 
 /// Get an environment variable, handling empty ones as missing.
@@ -40,6 +42,9 @@ impl CameraConfig {
             rtsp_url: var("CAMERA_RTSP_URL").unwrap_or_else(|| {
                 format!("rtsp://{ip}:554/cam/realmonitor?channel=1&subtype={subtype}")
             }),
+            onvif_url: var("ONVIF_DEVICE_URL")
+                .unwrap_or_else(|| format!("http://{ip}/onvif/device_service")),
+            profile_token: var("CAMERA_PROFILE_TOKEN").unwrap_or_else(|| "Profile000".into()),
         })
     }
 }
