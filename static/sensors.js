@@ -1,33 +1,49 @@
-function fetchSensorData() {
-    fetch("/data")
+const SENSOR_CHARTS = [
+    { value: "temperature", element: "temp_chart", title: "Temperature (°C)" },
+    { value: "pressure", element: "pressure_chart", title: "Pressure (hPa)" },
+    { value: "humidity", element: "humidity_chart", title: "Humidity (%)" },
+];
+
+function fetchSensors() {
+    fetch("/sensors")
         .then((response) => response.json())
-        .then((data) => drawCharts(data));
+        .then((sensors) => SENSOR_CHARTS.forEach((chart) => drawSensorChart(chart, sensors)));
 }
 
-function drawCharts(data) {
-    // Explicit type: it can't be deduced when all values are missing (null)
-    const number = (label) => ({ label, type: "number" });
+// One line per sensor measuring this value
+function drawSensorChart({ value, element, title }, sensors) {
+    const selected = sensors.filter((sensor) =>
+        sensor.history.some((reading) => value in reading.values),
+    );
 
-    let tempData = [["Time", number("BMP280 Temp (°C)"), number("HTU21D Temp (°C)")]];
-    let pressureData = [["Time", number("Pressure (hPa)")]];
-    let humidityData = [["Time", number("Humidity (%)")]];
+    if (selected.length === 0) {
+        document.getElementById(element).innerText = "No data";
+        return;
+    }
 
-    // Data is received oldest first
-    data.forEach((row) => {
-        tempData.push([row.timestamp, row.bmp280_temp, row.htu21d_temp]);
-        pressureData.push([row.timestamp, row.bmp280_pressure]);
-        humidityData.push([row.timestamp, row.htu21d_humidity]);
+    const data = new google.visualization.DataTable();
+    data.addColumn("datetime", "Time");
+    selected.forEach((sensor) => {
+        data.addColumn("number", sensor.online ? sensor.name : `${sensor.name} (offline)`);
     });
 
-    drawChart(tempData, "temp_chart", "Temperature (°C)");
-    drawChart(pressureData, "pressure_chart", "Pressure (hPa)");
-    drawChart(humidityData, "humidity_chart", "Humidity (%)");
+    // Sensors are not read at the same time: each reading has its own row
+    selected.forEach((sensor, index) => {
+        sensor.history.forEach((reading) => {
+            const row = new Array(selected.length + 1).fill(null);
+            row[0] = new Date(reading.ts);
+            row[index + 1] = reading.values[value] ?? null;
+            data.addRow(row);
+        });
+    });
+    data.sort(0);
+
+    drawChart(data, element, title);
 }
 
-function drawChart(dataArray, elementId, vAxisTitle) {
-    const data = google.visualization.arrayToDataTable(dataArray);
+function drawChart(data, elementId, vAxisTitle) {
     const options = {
-        curveType: "function",
+        interpolateNulls: true,
         legend: { position: "bottom", textStyle: { color: "#d1d5db" } },
         vAxis: {
             title: vAxisTitle,
