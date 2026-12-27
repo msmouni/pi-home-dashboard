@@ -8,7 +8,7 @@ use session::UserSession;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
-    time::SystemTime,
+    time::{SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
 
@@ -38,6 +38,12 @@ impl AppState {
             camera,
         }
     }
+}
+
+pub(crate) fn unix_time_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }
 
 pub fn state_try_login(

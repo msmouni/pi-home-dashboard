@@ -12,7 +12,7 @@ pub use index::index;
 pub use weather::external_weather;
 pub use zigbee::{
     zigbee_cancel_join, zigbee_get_devices, zigbee_permit_join, zigbee_permit_join_status,
-    zigbee_refresh, zigbee_toggle,
+    zigbee_refresh, zigbee_switch,
 };
 
 const PI_HOME_DASHBOARD_TEMPLATES: &str = "/usr/share/pi-home-dashboard/templates";
