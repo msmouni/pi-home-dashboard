@@ -3,10 +3,10 @@ mod routes;
 use crate::{
     state::AppState,
     web::routes::{
-        camera_move, camera_set_quality, camera_status, camera_stream, external_weather, get_data,
-        handle_login, index, logout, show_login, zigbee_cancel_join, zigbee_get_devices,
-        zigbee_permit_join, zigbee_permit_join_status, zigbee_refresh, zigbee_switch,
-        PI_HOME_DASHBOARD_STATIC,
+        camera_move, camera_set_quality, camera_status, camera_stream, external_weather,
+        get_sensors, handle_login, index, logout, show_login, zigbee_cancel_join,
+        zigbee_get_devices, zigbee_permit_join, zigbee_permit_join_status, zigbee_refresh,
+        zigbee_switch, PI_HOME_DASHBOARD_STATIC,
     },
 };
 use axum::{
@@ -56,7 +56,7 @@ pub async fn get_app(state: AppState) -> Result<App, Error> {
         .route("/camera/stream", get(camera_stream))
         .route("/camera/quality/{quality}", post(camera_set_quality))
         .route("/camera/move/{direction}", post(camera_move))
-        .route("/data", get(get_data))
+        .route("/sensors", get(get_sensors))
         .route("/external-weather", get(external_weather))
         .route("/login", get(show_login).post(handle_login))
         .route("/logout", get(logout))
