@@ -1,0 +1,21 @@
+# For Debian / Raspberry Pi OS. The Pi-Home OS image uses an init script instead.
+[Unit]
+Description=Pi-Home Dashboard
+Wants=network-online.target pi-home-hub.service
+After=network-online.target pi-home-hub.service
+
+[Service]
+# Created by pi-home.sysusers, from pi-home-hub, whose socket is only open to this user and its group.
+# It has to be able to read /etc/pi-home-dashboard/camera.env
+User=pi-home
+# Hardware video decoding
+SupplementaryGroups=video
+# The user has no home directory: this is where GStreamer keeps its list of plugins
+CacheDirectory=pi-home-dashboard
+Environment=XDG_CACHE_HOME=/var/cache/pi-home-dashboard
+ExecStart=/usr/local/bin/pi-home-dashboard
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
