@@ -4,9 +4,7 @@
 
 It provides user authentication and a web interface for monitoring sensor data and controlling connected devices.
 
-Sensor data collected by [pi-home-sensors](https://github.com/msmouni/pi-home-sensors) is stored in [SQLite](https://sqlite.org/) and displayed in the web application with graphical visualizations.
-
-The dashboard also communicates with MQTT devices:
+Sensors and devices are handled by [pi-home-hub](https://github.com/msmouni/pi-home-hub), to which the dashboard is connected through a UNIX socket (`/run/pi-home/hub.sock`, or the one in the `PI_HOME_HUB_SOCKET` environment variable):
 
 * **Zigbee devices** are connected through [Zigbee2MQTT](https://www.zigbee2mqtt.io/) and a Zigbee dongle.
 * **MCU-based devices**, such as those running [sensors-node](https://github.com/msmouni/sensors-node), communicate through MQTT over Wi-Fi.
@@ -37,3 +35,5 @@ BR2_PACKAGE_GST1_PLUGINS_GOOD_PLUGIN_RTSP=y
 BR2_PACKAGE_GST1_PLUGINS_GOOD_PLUGIN_UDP=y
 BR2_PACKAGE_GST1_PLUGINS_BAD_PLUGIN_VIDEOPARSERS=y
 ```
+
+Moving the camera also needs the system's CA certificates (`BR2_PACKAGE_CA_CERTIFICATES=y`), even though it uses plain HTTP: without them, the ONVIF library panics and the dashboard shows "Failed to move the camera".
