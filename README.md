@@ -4,6 +4,10 @@
 
 It provides user authentication and a web interface for monitoring sensor data and controlling connected devices.
 
+<p align="center">
+  <img src="docs/dashboard.gif" alt="Sensor charts, Zigbee devices and camera in the dashboard" width="800">
+</p>
+
 Sensors and devices are handled by [pi-home-hub](https://github.com/msmouni/pi-home-hub), to which the dashboard is connected through a UNIX socket (`/run/pi-home/hub.sock`, or the one in the `PI_HOME_HUB_SOCKET` environment variable):
 
 * **Zigbee devices** are connected through [Zigbee2MQTT](https://www.zigbee2mqtt.io/) and a Zigbee dongle.
